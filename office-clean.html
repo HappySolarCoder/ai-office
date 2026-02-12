@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AI Team Office - Live</title>
+  
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Press Start 2P', 'Courier New', monospace;
+      background: #1a1a2e;
+      color: #eee;
+      overflow-x: hidden;
+      image-rendering: pixelated;
+    }
+
+    .office-container {
+      width: 100vw;
+      min-height: 100vh;
+      position: relative;
+      background: #2a2a3e;
+      background-image: 
+        linear-gradient(0deg, transparent 24%, rgba(255, 255, 255, .05) 25%, rgba(255, 255, 255, .05) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, .05) 75%, rgba(255, 255, 255, .05) 76%, transparent 77%, transparent),
+        linear-gradient(90deg, transparent 24%, rgba(255, 255, 255, .05) 25%, rgba(255, 255, 255, .05) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, .05) 75%, rgba(255, 255, 255, .05) 76%, transparent 77%, transparent);
+      background-size: 50px 50px;
+      padding-bottom: 80px;
+    }
+
+    .header {
+      position: sticky;
+      top: 0;
+      background: #16213e;
+      padding: 16px;
+      border-bottom: 4px solid #0f3460;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header h1 {
+      font-size: 18px;
+      color: #00d9ff;
+      text-shadow: 2px 2px 0px #0f3460;
+      letter-spacing: 1px;
+    }
+
+    .connection-status {
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 4px;
+      background: #4caf50;
+      color: white;
+    }
+
+    .connection-status.disconnected {
+      background: #f44336;
+    }
+
+    /* Office floor - absolute positioning for free movement */
+    .office-floor {
+      position: relative;
+      width: 100%;
+      min-height: 600px;
+      padding: 20px;
+    }
+
+    /* Desk positions */
+    .desk {
+      position: absolute;
+      width: 140px;
+      height: 90px;
+      background: #5a4a3a;
+      border: 3px solid #3a2a1a;
+      border-radius: 8px;
+      box-shadow: 0 6px 0 #2a1a0a;
+    }
+
+    .desk::before {
+      content: '';
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      height: 35px;
+      background: #1a1a2e;
+      border: 2px solid #0f3460;
+      border-radius: 4px;
+      box-shadow: inset 0 0 10px rgba(0, 217, 255, 0.3);
+    }
+
+    .desk-benedict {
+      top: 150px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .desk-hank {
+      top: 300px;
+      left: 20%;
+    }
+
+    .desk-boris {
+      top: 300px;
+      right: 20%;
+    }
+
+    .desk-ed {
+      top: 450px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    /* Character sprites */
+    .character {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      transition: all 0.5s ease-in-out;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    .character:hover {
+      transform: scale(1.1);
+    }
+
+    .character.idle {
+      animation: idle 3s ease-in-out infinite;
+    }
+
+    @keyframes idle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+
+    .character-sprite {
+      width: 64px;
+      height: 64px;
+      position: relative;
+    }
+
+    .status-badge {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #666;
+      border: 3px solid #1a1a2e;
+      z-index: 1;
+    }
+
+    .status-badge.active {
+      background: #4caf50;
+      box-shadow: 0 0 12px #4caf50;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .chat-bubble {
+      position: absolute;
+      top: -50px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fff;
+      color: #000;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 10px;
+      white-space: nowrap;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      max-width: 200px;
+      text-align: center;
+    }
+
+    .chat-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 6px solid #fff;
+    }
+
+    .name-tag {
+      position: absolute;
+      font-size: 8px;
+      color: #00d9ff;
+      text-align: center;
+      width: 100%;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    .model-info {
+      position: absolute;
+      font-size: 6px;
+      text-align: center;
+      width: 120%;
+      left: -10%;
+    }
+
+    .model-current {
+      color: #00ff88;
+      margin-bottom: 2px;
+    }
+
+    .model-available {
+      color: #7fa7c7;
+    }
+
+    /* Activity FAB button */
+    .fab-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 1000;
+    }
+
+    .fab {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      transition: all 0.3s;
+    }
+
+    .fab:hover {
+      transform: scale(1.1);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 2000;
+    }
+
+    .modal-overlay.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal-content {
+      background: #16213e;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 600px;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      border: 2px solid #0f3460;
+    }
+
+    .modal-header {
+      padding: 16px;
+      background: #0f3460;
+      border-bottom: 2px solid #00d9ff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 {
+      font-size: 14px;
+      color: #00d9ff;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 0;
+      width: 30px;
+      height: 30px;
+    }
+
+    .close-btn:hover {
+      color: #00d9ff;
+    }
+
+    /* Activity log */
+    #activityLog {
+      padding: 16px;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .activity-item {
+      padding: 12px;
+      margin-bottom: 8px;
+      background: #1a2332;
+      border-left: 3px solid #00d9ff;
+      border-radius: 4px;
+      font-size: 10px;
+      line-height: 1.6;
+    }
+
+    .activity-item .timestamp {
+      color: #7fa7c7;
+      margin-right: 8px;
+    }
+
+    .activity-item .agent {
+      color: #00ff88;
+      font-weight: bold;
+    }
+
+    /* Mobile responsive */
+    @media (max-width: 768px) {
+      .header h1 {
+        font-size: 12px;
+      }
+
+      .desk {
+        width: 100px;
+        height: 70px;
+      }
+
+      .character {
+        width: 48px;
+        height: 48px;
+      }
+
+      .character-sprite svg {
+        width: 48px;
+        height: 48px;
+      }
+
+      .modal-content {
+        width: 95%;
+        max-height: 90vh;
+      }
+
+      .fab {
+        width: 48px;
+        height: 48px;
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="office-container">
+    <!-- Header -->
+    <div class="header">
+      <h1>🏢 AI OFFICE</h1>
+      <div class="connection-status" id="connectionStatus">LIVE</div>
+    </div>
+
+    <!-- Office Floor -->
+    <div class="office-floor">
+      <!-- Desks -->
+      <div class="desk desk-benedict"></div>
+      <div class="desk desk-hank"></div>
+      <div class="desk desk-boris"></div>
+      <div class="desk desk-ed"></div>
+
+      <!-- Characters will be inserted by JavaScript -->
+    </div>
+
+    <!-- FAB Button -->
+    <div class="fab-container">
+      <div class="fab" id="activityBtn" title="Activity Feed">📋</div>
+    </div>
+
+    <!-- Activity Modal -->
+    <div class="modal-overlay" id="activityModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>📋 LIVE ACTIVITY</h3>
+          <button class="close-btn" id="closeActivity">✕</button>
+        </div>
+        <div id="activityLog">
+          <div class="activity-item">Connecting to Firebase...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyBvE0KBM_ceY2gnEIIgg7xRuXDm3V2b9b8",
+      authDomain: "gen-lang-client-0395385938.firebaseapp.com",
+      projectId: "gen-lang-client-0395385938",
+      storageBucket: "gen-lang-client-0395385938.firebasestorage.app",
+      messagingSenderId: "9909060983",
+      appId: "1:9909060983:web:e2ddeb3fd63f3092d0ac50"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // Character sprites SVG data
+    const characterSprites = {
+      benedict: `<!-- Benedict sprite SVG will go here -->`,
+      hank: `<!-- Hank sprite SVG will go here -->`,
+      boris: `<!-- Boris sprite SVG will go here -->`,
+      ed: `<!-- Ed sprite SVG will go here -->`
+    };
+
+    // Agent positions
+    const agentPositions = {
+      benedict: { left: '50%', top: '100px', deskClass: 'desk-benedict' },
+      hank: { left: '20%', top: '250px', deskClass: 'desk-hank' },
+      boris: { right: '20%', top: '250px', deskClass: 'desk-boris' },
+      ed: { left: '50%', top: '400px', deskClass: 'desk-ed' }
+    };
+
+    // Create character elements
+    function createCharacters() {
+      const floor = document.querySelector('.office-floor');
+      
+      Object.keys(agentPositions).forEach(agent => {
+        const pos = agentPositions[agent];
+        const char = document.createElement('div');
+        char.className = 'character idle';
+        char.id = `${agent}Char`;
+        char.style.cssText = `
+          left: ${pos.left || 'auto'};
+          right: ${pos.right || 'auto'};
+          top: ${pos.top};
+          transform: ${pos.left === '50%' ? 'translateX(-50%)' : 'none'};
+        `;
+        
+        char.innerHTML = `
+          <div class="status-badge" id="${agent}Badge"></div>
+          <div class="chat-bubble" id="${agent}Bubble"></div>
+          <div class="character-sprite">
+            <svg width="64" height="64" viewBox="0 0 16 16">
+              ${characterSprites[agent]}
+            </svg>
+          </div>
+          <div class="name-tag" style="top: 68px; left: 50%; transform: translateX(-50%);">
+            ${agent.toUpperCase()}
+          </div>
+        `;
+        
+        floor.appendChild(char);
+      });
+    }
+
+    // Listen to agent status
+    function listenToAgentStatus() {
+      ['benedict', 'hank', 'boris', 'ed'].forEach(agent => {
+        db.collection('agent_status').doc(agent).onSnapshot(doc => {
+          if (doc.exists) {
+            const data = doc.data();
+            const badge = document.getElementById(`${agent}Badge`);
+            const bubble = document.getElementById(`${agent}Bubble`);
+            
+            if (data.online) {
+              badge.classList.add('active');
+              if (data.status) {
+                bubble.textContent = data.status;
+                bubble.style.opacity = '1';
+                setTimeout(() => { bubble.style.opacity = '0'; }, 5000);
+              }
+            } else {
+              badge.classList.remove('active');
+            }
+          }
+        });
+      });
+    }
+
+    // Listen to activity
+    function listenToActivity() {
+      db.collection('office_messages')
+        .orderBy('timestamp', 'desc')
+        .limit(50)
+        .onSnapshot(snapshot => {
+          const log = document.getElementById('activityLog');
+          log.innerHTML = '';
+          
+          snapshot.forEach(doc => {
+            const msg = doc.data();
+            const item = document.createElement('div');
+            item.className = 'activity-item';
+            item.innerHTML = `
+              <span class="timestamp">${formatTime(msg.timestamp)}</span>
+              <span class="agent">${msg.agent}:</span> ${msg.text}
+            `;
+            log.appendChild(item);
+          });
+          
+          if (snapshot.empty) {
+            log.innerHTML = '<div class="activity-item">No activity yet</div>';
+          }
+        });
+    }
+
+    function formatTime(timestamp) {
+      if (!timestamp) return '';
+      const date = timestamp.toDate();
+      return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // Modal handlers
+    document.getElementById('activityBtn').addEventListener('click', () => {
+      document.getElementById('activityModal').classList.add('show');
+    });
+
+    document.getElementById('closeActivity').addEventListener('click', () => {
+      document.getElementById('activityModal').classList.remove('show');
+    });
+
+    // Initialize
+    createCharacters();
+    listenToAgentStatus();
+    listenToActivity();
+    
+    // Update connection status
+    document.getElementById('connectionStatus').textContent = 'LIVE';
+    document.getElementById('connectionStatus').classList.remove('disconnected');
+  </script>
+</body>
+</html>
