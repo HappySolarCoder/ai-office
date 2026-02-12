@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Office Chat</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .chat-container {
+      width: 95%;
+      max-width: 1200px;
+      height: 90vh;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .sidebar {
+      width: 250px;
+      background: #2c2d30;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      z-index: 100;
+    }
+
+    .sidebar-header {
+      padding: 20px;
+      background: #1e1f22;
+      border-bottom: 1px solid #3f4045;
+    }
+
+    .sidebar-header h1 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .sidebar-header p {
+      font-size: 12px;
+      color: #b5bac1;
+    }
+
+    .channels {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 0;
+    }
+
+    .channel-group {
+      margin-bottom: 20px;
+    }
+
+    .channel-group-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #949ba4;
+      text-transform: uppercase;
+      padding: 8px 16px;
+      letter-spacing: 0.5px;
+    }
+
+    .channel {
+      padding: 8px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #b5bac1;
+      transition: all 0.15s;
+      position: relative;
+    }
+
+    .channel:hover {
+      background: #35373c;
+      color: #dcddde;
+    }
+
+    .channel.active {
+      background: #404249;
+      color: white;
+    }
+
+    .channel-icon {
+      font-size: 18px;
+    }
+
+    .channel-name {
+      font-size: 14px;
+      font-weight: 500;
+      flex: 1;
+    }
+
+    .unread-badge {
+      background: #f23f43;
+      color: white;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 10px;
+      min-width: 18px;
+      text-align: center;
+    }
+
+    .chat-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #f2f3f5;
+    }
+
+    .chat-header {
+      height: 60px;
+      background: white;
+      border-bottom: 1px solid #e3e5e8;
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      gap: 12px;
+      justify-content: space-between;
+    }
+
+    .chat-header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .hamburger-button {
+      display: none;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 8px;
+      color: #5865f2;
+    }
+
+    .hamburger-button svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .chat-header-icon {
+      font-size: 20px;
+    }
+
+    .chat-header-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .chat-header-info h2 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #060607;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-header-info p {
+      font-size: 12px;
+      color: #4e5058;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .typing-indicator {
+      font-size: 11px;
+      color: #5c5e66;
+      font-style: italic;
+    }
+
+    .back-button {
+      background: #5865f2;
+      border: none;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.2s;
+      text-decoration: none;
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    .back-button:hover {
+      background: #4752c4;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message {
+      display: flex;
+      gap: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      transition: background 0.1s;
+    }
+
+    .message:hover {
+      background: rgba(0,0,0,0.03);
+    }
+
+    .message.mention {
+      background: rgba(250, 166, 26, 0.1);
+      border-left: 3px solid #faa61a;
+      padding-left: 12px;
+    }
+
+    .message-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 600;
+      color: white;
+    }
+
+    .message-avatar.benedict {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .message-avatar.hank {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    .message-avatar.evan {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+
+    .message-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .message-header {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .message-author {
+      font-size: 14px;
+      font-weight: 600;
+      color: #060607;
+    }
+
+    .message-time {
+      font-size: 11px;
+      color: #5c5e66;
+    }
+
+    .message-text {
+      font-size: 14px;
+      color: #2e3038;
+      line-height: 1.5;
+      word-wrap: break-word;
+    }
+
+    .message-text .mention {
+      background: rgba(88, 101, 242, 0.15);
+      color: #5865f2;
+      padding: 2px 4px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+
+    .message-attachment {
+      margin-top: 8px;
+      max-width: 400px;
+    }
+
+    .message-attachment img {
+      width: 100%;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .message-attachment a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background: #e3e5e8;
+      border-radius: 6px;
+      text-decoration: none;
+      color: #2e3038;
+      transition: background 0.2s;
+    }
+
+    .message-attachment a:hover {
+      background: #d1d3d7;
+    }
+
+    .message-input-container {
+      padding: 20px;
+      background: white;
+      border-top: 1px solid #e3e5e8;
+    }
+
+    .message-input-wrapper {
+      background: #f2f3f5;
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .message-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      color: #2e3038;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .message-input::placeholder {
+      color: #80848e;
+    }
+
+    .upload-button {
+      background: transparent;
+      border: none;
+      color: #80848e;
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      transition: color 0.2s;
+    }
+
+    .upload-button:hover {
+      color: #5865f2;
+    }
+
+    .send-button {
+      background: #5865f2;
+      border: none;
+      color: white;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .send-button:hover {
+      background: #4752c4;
+    }
+
+    .send-button:active {
+      transform: scale(0.95);
+    }
+
+    .status-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .status-indicator.online {
+      background: #23a55a;
+      box-shadow: 0 0 8px #23a55a;
+    }
+
+    .status-indicator.offline {
+      background: #80848e;
+    }
+
+    .mention-suggestion {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      right: 0;
+      background: white;
+      border: 1px solid #e3e5e8;
+      border-radius: 8px 8px 0 0;
+      box-shadow: 0 -4px 12px rgba(0,0,0,0.1);
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .mention-item {
+      padding: 10px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background 0.15s;
+    }
+
+    .mention-item:hover {
+      background: #f2f3f5;
+    }
+
+    .mention-item.selected {
+      background: #5865f2;
+      color: white;
+    }
+
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 99;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #d1d3d7;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #b1b3b7;
+    }
+
+    /* Mobile Styles */
+    @media (max-width: 768px) {
+      body {
+        background: white;
+      }
+
+      .chat-container {
+        width: 100%;
+        height: 100vh;
+        max-height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .sidebar {
+        position: fixed;
+        left: -250px;
+        top: 0;
+        bottom: 0;
+        height: 100vh;
+        transition: left 0.3s ease;
+      }
+
+      .sidebar.open {
+        left: 0;
+      }
+
+      .sidebar-overlay.active {
+        display: block;
+      }
+
+      .hamburger-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .chat-header {
+        padding: 0 12px;
+        height: 56px;
+        flex-shrink: 0;
+      }
+
+      .chat-header-left {
+        gap: 8px;
+      }
+
+      .chat-header-info {
+        overflow: hidden;
+      }
+
+      .chat-header-info h2 {
+        font-size: 15px;
+        margin-bottom: 2px;
+      }
+
+      .chat-header-info p {
+        font-size: 11px;
+        line-height: 1.2;
+      }
+
+      .back-button {
+        padding: 8px 12px;
+        font-size: 13px;
+        flex-shrink: 0;
+      }
+
+      .messages {
+        padding: 16px 12px;
+        gap: 16px;
+        flex: 1;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .message {
+        gap: 10px;
+        padding: 0;
+      }
+
+      .message-input-container {
+        padding: 12px;
+        flex-shrink: 0;
+      }
+
+      .message-input-wrapper {
+        padding: 10px 12px;
+      }
+
+      .message-avatar {
+        width: 36px;
+        height: 36px;
+        font-size: 15px;
+        flex-shrink: 0;
+      }
+
+      .message-content {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .message-header {
+        gap: 6px;
+        margin-bottom: 3px;
+      }
+
+      .message-author {
+        font-size: 14px;
+      }
+
+      .message-time {
+        font-size: 11px;
+      }
+
+      .message-text {
+        font-size: 14px;
+        line-height: 1.4;
+        word-break: break-word;
+        overflow-wrap: break-word;
+      }
+
+      .message-attachment {
+        max-width: 100%;
+      }
+
+      .message-input {
+        font-size: 15px;
+      }
+
+      .send-button {
+        width: 32px;
+        height: 32px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+  
+  <div class="chat-container">
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h1>🏢 AI Office</h1>
+        <p>Team Communication Hub</p>
+      </div>
+      
+      <div class="channels">
+        <div class="channel-group">
+          <div class="channel-group-title">Channels</div>
+          <div class="channel active" data-channel="general">
+            <span class="channel-icon">#</span>
+            <span class="channel-name">general</span>
+            <span class="unread-badge" style="display: none;">0</span>
+          </div>
+          <div class="channel" data-channel="standup">
+            <span class="channel-icon">🏢</span>
+            <span class="channel-name">standup</span>
+            <span class="unread-badge" style="display: none;">0</span>
+          </div>
+          <div class="channel" data-channel="data-analysis">
+            <span class="channel-icon">📊</span>
+            <span class="channel-name">data-analysis</span>
+            <span class="unread-badge" style="display: none;">0</span>
+          </div>
+          <div class="channel" data-channel="projects">
+            <span class="channel-icon">📋</span>
+            <span class="channel-name">projects</span>
+            <span class="unread-badge" style="display: none;">0</span>
+          </div>
+        </div>
+
+        <div class="channel-group">
+          <div class="channel-group-title">Direct Messages</div>
+          <div class="channel" data-channel="dm-benedict">
+            <span class="channel-icon">🎩</span>
+            <span class="channel-name">Benedict</span>
+            <span class="status-indicator online"></span>
+            <span class="unread-badge" style="display: none;">0</span>
+          </div>
+          <div class="channel" data-channel="dm-hank">
+            <span class="channel-icon">📊</span>
+            <span class="channel-name">Hank</span>
+            <span class="status-indicator online"></span>
+            <span class="unread-badge" style="display: none;">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Chat Area -->
+    <div class="chat-main">
+      <div class="chat-header">
+        <div class="chat-header-left">
+          <button class="hamburger-button" id="hamburger-button">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+            </svg>
+          </button>
+          <span class="chat-header-icon">#</span>
+          <div class="chat-header-info">
+            <h2 id="channel-name">general</h2>
+            <p id="channel-desc">Team-wide communication and updates</p>
+            <p class="typing-indicator" id="typing-indicator" style="display: none;"></p>
+          </div>
+        </div>
+        <a href="/" class="back-button">← Office</a>
+      </div>
+
+      <div class="messages" id="messages">
+        <!-- Messages will be inserted here -->
+      </div>
+
+      <div class="message-input-container">
+        <div class="message-input-wrapper" style="position: relative;">
+          <div class="mention-suggestion" id="mention-suggestions" style="display: none;"></div>
+          <input 
+            type="text" 
+            class="message-input" 
+            id="message-input"
+            placeholder="Message #general"
+          >
+          <input type="file" id="file-input" style="display: none;" accept="image/*,.pdf,.doc,.docx">
+          <button class="upload-button" id="upload-button" title="Upload file">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+            </svg>
+          </button>
+          <button class="send-button" id="send-button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ws = new WebSocket(`ws://${window.location.host}/ws`);
+    const messagesDiv = document.getElementById('messages');
+    const messageInput = document.getElementById('message-input');
+    const sendButton = document.getElementById('send-button');
+    const uploadButton = document.getElementById('upload-button');
+    const fileInput = document.getElementById('file-input');
+    const channelButtons = document.querySelectorAll('.channel');
+    const mentionSuggestions = document.getElementById('mention-suggestions');
+    const typingIndicator = document.getElementById('typing-indicator');
+    const sidebar = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+    const hamburgerButton = document.getElementById('hamburger-button');
+    
+    let currentChannel = 'general';
+    let messageHistory = {};
+    let unreadCounts = {};
+    let typingUsers = {};
+    let mentionIndex = -1;
+
+    // Request notification permission
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+
+    // Mobile sidebar toggle
+    hamburgerButton.addEventListener('click', () => {
+      sidebar.classList.add('open');
+      sidebarOverlay.classList.add('active');
+    });
+
+    sidebarOverlay.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      sidebarOverlay.classList.remove('active');
+    });
+
+    // Channel descriptions
+    const channelInfo = {
+      'general': { name: 'general', desc: 'Team-wide communication and updates', icon: '#' },
+      'standup': { name: 'standup', desc: 'Daily agent standups and team coordination', icon: '🏢' },
+      'data-analysis': { name: 'data-analysis', desc: 'Data queries and analytics discussion', icon: '📊' },
+      'projects': { name: 'projects', desc: 'Project planning and coordination', icon: '📋' },
+      'dm-benedict': { name: 'Benedict', desc: 'Direct message with Benedict (Chief of Staff)', icon: '🎩' },
+      'dm-hank': { name: 'Hank', desc: 'Direct message with Hank (Data Analyst)', icon: '📊' }
+    };
+
+    const mentionableUsers = [
+      { name: 'Benedict', icon: '🎩' },
+      { name: 'Hank', icon: '📊' },
+      { name: 'Evan', icon: '👤' }
+    ];
+
+    // WebSocket handlers
+    ws.onopen = () => {
+      console.log('Connected to AI Office Chat');
+      loadMessages();
+    };
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      
+      if (data.type === 'chat_message') {
+        addMessage(data.message);
+        
+        // Show notification if mentioned
+        if (data.message.text.includes('@Evan') && data.message.author !== 'Evan') {
+          showNotification(data.message);
+        }
+        
+        // Update unread count
+        if (data.message.channel !== currentChannel) {
+          updateUnreadCount(data.message.channel, 1);
+        }
+      } else if (data.type === 'message_history') {
+        messageHistory = data.messages;
+        renderMessages();
+      } else if (data.type === 'typing') {
+        handleTyping(data.channel, data.user, data.isTyping);
+      }
+    };
+
+    // Channel switching
+    channelButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const channel = btn.dataset.channel;
+        switchChannel(channel);
+        
+        channelButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        // Clear unread
+        updateUnreadCount(channel, 0, true);
+        
+        // Close sidebar on mobile
+        sidebar.classList.remove('open');
+        sidebarOverlay.classList.remove('active');
+      });
+    });
+
+    function switchChannel(channel) {
+      currentChannel = channel;
+      const info = channelInfo[channel];
+      
+      document.getElementById('channel-name').textContent = info.name;
+      document.getElementById('channel-desc').textContent = info.desc;
+      document.querySelector('.chat-header-icon').textContent = info.icon;
+      messageInput.placeholder = `Message ${info.name}`;
+      
+      renderMessages();
+    }
+
+    function loadMessages() {
+      ws.send(JSON.stringify({ type: 'get_messages' }));
+    }
+
+    function renderMessages() {
+      messagesDiv.innerHTML = '';
+      const messages = messageHistory[currentChannel] || [];
+      messages.forEach(msg => addMessageToDOM(msg));
+      scrollToBottom();
+    }
+
+    function addMessage(msg) {
+      if (!messageHistory[msg.channel]) {
+        messageHistory[msg.channel] = [];
+      }
+      messageHistory[msg.channel].push(msg);
+      
+      if (msg.channel === currentChannel) {
+        addMessageToDOM(msg);
+        scrollToBottom();
+      }
+    }
+
+    function addMessageToDOM(msg) {
+      const messageEl = document.createElement('div');
+      const hasMention = msg.text.includes('@Evan');
+      messageEl.className = `message ${hasMention ? 'mention' : ''}`;
+      
+      const time = new Date(msg.timestamp).toLocaleTimeString('en-US', { 
+        hour: 'numeric', 
+        minute: '2-digit' 
+      });
+      
+      let attachmentHTML = '';
+      if (msg.attachment) {
+        if (msg.attachment.type === 'image') {
+          attachmentHTML = `
+            <div class="message-attachment">
+              <img src="${msg.attachment.url}" alt="Uploaded image" onclick="window.open('${msg.attachment.url}')">
+            </div>
+          `;
+        } else {
+          attachmentHTML = `
+            <div class="message-attachment">
+              <a href="${msg.attachment.url}" download="${msg.attachment.name}">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                </svg>
+                <span>${msg.attachment.name}</span>
+              </a>
+            </div>
+          `;
+        }
+      }
+      
+      messageEl.innerHTML = `
+        <div class="message-avatar ${msg.author.toLowerCase()}">
+          ${msg.author[0].toUpperCase()}
+        </div>
+        <div class="message-content">
+          <div class="message-header">
+            <span class="message-author">${msg.author}</span>
+            <span class="message-time">${time}</span>
+          </div>
+          <div class="message-text">${formatMessage(msg.text)}</div>
+          ${attachmentHTML}
+        </div>
+      `;
+      
+      messagesDiv.appendChild(messageEl);
+    }
+
+    function formatMessage(text) {
+      // Convert @mentions to highlighted spans
+      return escapeHtml(text).replace(/@(Benedict|Hank|Evan)/g, '<span class="mention">@$1</span>');
+    }
+
+    function sendMessage() {
+      const text = messageInput.value.trim();
+      if (!text) return;
+      
+      const message = {
+        type: 'send_message',
+        message: {
+          channel: currentChannel,
+          author: 'Evan',
+          text: text,
+          timestamp: Date.now()
+        }
+      };
+      
+      ws.send(JSON.stringify(message));
+      messageInput.value = '';
+      hideMentionSuggestions();
+    }
+
+    function showNotification(msg) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(`${msg.author} mentioned you in #${msg.channel}`, {
+          body: msg.text,
+          icon: '/favicon.ico'
+        });
+      }
+    }
+
+    function updateUnreadCount(channel, delta, reset = false) {
+      if (reset) {
+        unreadCounts[channel] = 0;
+      } else {
+        unreadCounts[channel] = (unreadCounts[channel] || 0) + delta;
+      }
+      
+      const badge = document.querySelector(`[data-channel="${channel}"] .unread-badge`);
+      if (badge) {
+        if (unreadCounts[channel] > 0) {
+          badge.textContent = unreadCounts[channel];
+          badge.style.display = 'block';
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+    }
+
+    function handleTyping(channel, user, isTyping) {
+      if (channel !== currentChannel) return;
+      
+      if (isTyping) {
+        typingUsers[user] = true;
+      } else {
+        delete typingUsers[user];
+      }
+      
+      const users = Object.keys(typingUsers);
+      if (users.length > 0) {
+        typingIndicator.textContent = `${users.join(', ')} ${users.length === 1 ? 'is' : 'are'} typing...`;
+        typingIndicator.style.display = 'block';
+      } else {
+        typingIndicator.style.display = 'none';
+      }
+    }
+
+    // @ mention autocomplete
+    messageInput.addEventListener('input', (e) => {
+      const text = e.target.value;
+      const cursorPos = e.target.selectionStart;
+      const textBeforeCursor = text.substring(0, cursorPos);
+      const lastAtSign = textBeforeCursor.lastIndexOf('@');
+      
+      if (lastAtSign !== -1 && lastAtSign === cursorPos - 1) {
+        showMentionSuggestions();
+      } else if (lastAtSign !== -1) {
+        const query = textBeforeCursor.substring(lastAtSign + 1).toLowerCase();
+        filterMentionSuggestions(query);
+      } else {
+        hideMentionSuggestions();
+      }
+    });
+
+    messageInput.addEventListener('keydown', (e) => {
+      if (mentionSuggestions.style.display === 'block') {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          navigateMentions(1);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          navigateMentions(-1);
+        } else if (e.key === 'Enter' || e.key === 'Tab') {
+          e.preventDefault();
+          selectMention();
+        } else if (e.key === 'Escape') {
+          hideMentionSuggestions();
+        }
+      } else if (e.key === 'Enter') {
+        sendMessage();
+      }
+    });
+
+    function showMentionSuggestions() {
+      mentionSuggestions.innerHTML = mentionableUsers.map((user, i) => `
+        <div class="mention-item ${i === 0 ? 'selected' : ''}" data-index="${i}" data-name="${user.name}">
+          <span>${user.icon}</span>
+          <span>${user.name}</span>
+        </div>
+      `).join('');
+      
+      mentionSuggestions.style.display = 'block';
+      mentionIndex = 0;
+      
+      mentionSuggestions.querySelectorAll('.mention-item').forEach(item => {
+        item.addEventListener('click', () => {
+          mentionIndex = parseInt(item.dataset.index);
+          selectMention();
+        });
+      });
+    }
+
+    function filterMentionSuggestions(query) {
+      const filtered = mentionableUsers.filter(u => u.name.toLowerCase().startsWith(query));
+      
+      if (filtered.length === 0) {
+        hideMentionSuggestions();
+        return;
+      }
+      
+      mentionSuggestions.innerHTML = filtered.map((user, i) => `
+        <div class="mention-item ${i === 0 ? 'selected' : ''}" data-index="${i}" data-name="${user.name}">
+          <span>${user.icon}</span>
+          <span>${user.name}</span>
+        </div>
+      `).join('');
+      
+      mentionSuggestions.style.display = 'block';
+      mentionIndex = 0;
+    }
+
+    function navigateMentions(direction) {
+      const items = mentionSuggestions.querySelectorAll('.mention-item');
+      if (items.length === 0) return;
+      
+      items[mentionIndex].classList.remove('selected');
+      mentionIndex = (mentionIndex + direction + items.length) % items.length;
+      items[mentionIndex].classList.add('selected');
+    }
+
+    function selectMention() {
+      const selected = mentionSuggestions.querySelector('.mention-item.selected');
+      if (!selected) return;
+      
+      const name = selected.dataset.name;
+      const text = messageInput.value;
+      const cursorPos = messageInput.selectionStart;
+      const lastAtSign = text.substring(0, cursorPos).lastIndexOf('@');
+      
+      const newText = text.substring(0, lastAtSign) + `@${name} ` + text.substring(cursorPos);
+      messageInput.value = newText;
+      messageInput.selectionStart = messageInput.selectionEnd = lastAtSign + name.length + 2;
+      
+      hideMentionSuggestions();
+      messageInput.focus();
+    }
+
+    function hideMentionSuggestions() {
+      mentionSuggestions.style.display = 'none';
+      mentionIndex = -1;
+    }
+
+    // File upload
+    uploadButton.addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      
+      // For demo, we'll just show the file name in a message
+      // In production, you'd upload to a server first
+      const message = {
+        type: 'send_message',
+        message: {
+          channel: currentChannel,
+          author: 'Evan',
+          text: `Uploaded: ${file.name}`,
+          attachment: {
+            name: file.name,
+            type: file.type.startsWith('image/') ? 'image' : 'file',
+            url: '#' // Would be actual upload URL
+          },
+          timestamp: Date.now()
+        }
+      };
+      
+      ws.send(JSON.stringify(message));
+      fileInput.value = '';
+    });
+
+    function scrollToBottom() {
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Event listeners
+    sendButton.addEventListener('click', sendMessage);
+  </script>
+</body>
+</html>

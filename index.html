@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AI Team Office - Live</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Press Start 2P', 'Courier New', monospace;
+      background: #1a1a2e;
+      color: #eee;
+      overflow-x: hidden;
+      image-rendering: pixelated;
+    }
+
+    .office-container {
+      width: 100vw;
+      min-height: 100vh;
+      position: relative;
+      background: #2a2a3e;
+      background-image: 
+        linear-gradient(0deg, transparent 24%, rgba(255, 255, 255, .05) 25%, rgba(255, 255, 255, .05) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, .05) 75%, rgba(255, 255, 255, .05) 76%, transparent 77%, transparent),
+        linear-gradient(90deg, transparent 24%, rgba(255, 255, 255, .05) 25%, rgba(255, 255, 255, .05) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, .05) 75%, rgba(255, 255, 255, .05) 76%, transparent 77%, transparent);
+      background-size: 50px 50px;
+      padding-bottom: 80px;
+    }
+
+    .header {
+      position: sticky;
+      top: 0;
+      background: #16213e;
+      padding: 16px;
+      border-bottom: 4px solid #0f3460;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header h1 {
+      font-size: 18px;
+      color: #00d9ff;
+      text-shadow: 2px 2px 0px #0f3460;
+      letter-spacing: 1px;
+    }
+
+    .connection-status {
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 4px;
+      background: #4caf50;
+      color: white;
+    }
+
+    .connection-status.disconnected {
+      background: #f44336;
+    }
+
+    /* Office floor - absolute positioning for free movement */
+    .office-floor {
+      position: relative;
+      width: 100%;
+      min-height: 600px;
+      padding: 20px;
+    }
+
+    /* Desk positions */
+    .desk {
+      position: absolute;
+      width: 140px;
+      height: 90px;
+      background: #5a4a3a;
+      border: 3px solid #3a2a1a;
+      border-radius: 8px;
+      box-shadow: 0 6px 0 #2a1a0a;
+    }
+
+    .desk::before {
+      content: '';
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      height: 35px;
+      background: #1a1a2e;
+      border: 2px solid #0f3460;
+      border-radius: 4px;
+      box-shadow: inset 0 0 10px rgba(0, 217, 255, 0.3);
+    }
+
+    .desk-benedict {
+      top: 150px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .desk-llm {
+      top: 300px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .desk-boris {
+      top: 450px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .name-tag {
+      position: absolute;
+      background: #16213e;
+      padding: 6px 14px;
+      border: 2px solid #0f3460;
+      border-radius: 6px;
+      font-size: 11px;
+      color: #00d9ff;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .model-info {
+      position: absolute;
+      background: #0f1428;
+      padding: 5px 12px;
+      border: 1px solid #0f3460;
+      border-radius: 4px;
+      font-size: 9px;
+      color: #7fa7c7;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 5;
+      line-height: 1.4;
+    }
+
+    .model-current {
+      color: #00ff88;
+      font-weight: bold;
+    }
+
+    .model-available {
+      color: #7fa7c7;
+      opacity: 0.8;
+    }
+
+    /* Animated character */
+    .character {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      transition: left 1s ease-in-out, top 1s ease-in-out;
+      z-index: 10;
+    }
+
+    .character-sprite {
+      width: 64px;
+      height: 64px;
+      font-size: 56px;
+      line-height: 64px;
+      text-align: center;
+      position: relative;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+    }
+
+    /* Walking animation */
+    .character.walking .character-sprite {
+      animation: walk 0.4s steps(2) infinite;
+    }
+
+    @keyframes walk {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+
+    /* Sitting animation (at desk) */
+    .character.sitting .character-sprite {
+      animation: typing 0.6s ease-in-out infinite;
+    }
+
+    @keyframes typing {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-1px); }
+      75% { transform: translateX(1px); }
+    }
+
+    /* Idle bounce */
+    .character.idle .character-sprite {
+      animation: idle-bounce 3s ease-in-out infinite;
+    }
+
+    @keyframes idle-bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+
+    .status-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 16px;
+      height: 16px;
+      background: #4caf50;
+      border: 2px solid #000;
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+      z-index: 15;
+    }
+
+    .status-badge.idle {
+      background: #ff9800;
+    }
+
+    .status-badge.offline {
+      background: #666;
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+    }
+
+    /* Chat bubble */
+    .chat-bubble {
+      position: absolute;
+      bottom: calc(100% + 5px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fff;
+      color: #000;
+      padding: 8px 14px;
+      border: 2px solid #000;
+      border-radius: 10px;
+      font-size: 11px;
+      white-space: nowrap;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+      z-index: 20;
+      line-height: 1.3;
+    }
+
+    .chat-bubble::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 4px solid #000;
+    }
+
+    .chat-bubble::before {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 3px solid transparent;
+      border-right: 3px solid transparent;
+      border-top: 3px solid #fff;
+      margin-top: -2px;
+    }
+
+    /* FAB buttons */
+    .fab-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 999;
+    }
+
+    .fab {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #0f3460;
+      border: 3px solid #00d9ff;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 24px;
+      transition: transform 0.2s;
+    }
+
+    .fab:active {
+      transform: scale(0.95);
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.8);
+      z-index: 1000;
+      display: none;
+    }
+
+    .modal-overlay.show {
+      display: block;
+      animation: fadeIn 0.2s;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-content {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      max-height: 70vh;
+      background: #16213e;
+      border-top: 4px solid #0f3460;
+      border-radius: 16px 16px 0 0;
+      padding: 20px;
+      overflow-y: auto;
+      animation: slideUp 0.3s;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #0f3460;
+    }
+
+    .modal-header h3 {
+      font-size: 16px;
+      color: #00d9ff;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: #00d9ff;
+      font-size: 24px;
+      cursor: pointer;
+    }
+
+    .activity-item {
+      font-size: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #0f1428;
+      border-left: 3px solid #00d9ff;
+      border-radius: 4px;
+      line-height: 1.6;
+    }
+
+    .activity-time {
+      color: #7fa7c7;
+      margin-right: 8px;
+    }
+
+    .activity-agent {
+      color: #00ff88;
+      font-weight: bold;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+
+    .stat-label {
+      color: #7fa7c7;
+    }
+
+    .stat-value {
+      color: #00ff88;
+      font-weight: bold;
+    }
+
+    .resource-card {
+      background: #0f1428;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      border: 2px solid #0f3460;
+    }
+
+    .resource-card.offline {
+      opacity: 0.5;
+      border-color: #333;
+    }
+
+    .resource-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #0f3460;
+    }
+
+    .resource-title {
+      font-size: 14px;
+      color: #00d9ff;
+      font-weight: bold;
+    }
+
+    .resource-subtitle {
+      font-size: 11px;
+      color: #7fa7c7;
+      margin-top: 3px;
+    }
+
+    .capacity-badge {
+      background: #00ff88;
+      color: #000;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    .capacity-badge.warning {
+      background: #ff9800;
+    }
+
+    .capacity-badge.critical {
+      background: #f44336;
+      color: #fff;
+    }
+
+    .resource-metric {
+      margin-bottom: 10px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: #7fa7c7;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .metric-value {
+      color: #00ff88;
+      font-weight: bold;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 18px;
+      background: #16213e;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #0f3460;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00ff88 0%, #00d9ff 100%);
+      transition: width 0.3s ease;
+      border-radius: 6px;
+    }
+
+    .progress-fill.warning {
+      background: linear-gradient(90deg, #ff9800 0%, #ffb74d 100%);
+    }
+
+    .progress-fill.critical {
+      background: linear-gradient(90deg, #f44336 0%, #e57373 100%);
+    }
+
+    .agent-list {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #7fa7c7;
+      padding: 10px;
+      background: #16213e;
+      border-radius: 4px;
+    }
+
+    .agent-list-item {
+      padding: 3px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="office-container">
+    <div class="header">
+      <h1>🏢 AI TEAM OFFICE</h1>
+      <div style="display: flex; gap: 12px; align-items: center;">
+        <a href="/chat.html" style="padding: 8px 16px; background: #00d9ff; color: #16213e; text-decoration: none; border-radius: 4px; font-size: 12px; font-weight: bold; letter-spacing: 1px; box-shadow: 2px 2px 0px #0f3460; transition: all 0.2s; margin-right: 10px;">💬 OFFICE CHAT</a>
+        <a href="/infrastructure.html" style="padding: 8px 16px; background: #4caf50; color: white; text-decoration: none; border-radius: 4px; font-size: 12px; font-weight: bold; letter-spacing: 1px; box-shadow: 2px 2px 0px #2e7d32; transition: all 0.2s;">🏗️ INFRASTRUCTURE</a>
+        <div class="connection-status" id="connectionStatus">CONNECTING...</div>
+      </div>
+    </div>
+
+    <div class="office-floor" id="office">
+      <!-- Desks -->
+      <div class="desk desk-benedict"></div>
+      <div class="desk desk-llm"></div>
+      <div class="desk desk-boris"></div>
+
+      <!-- Benedict -->
+      <div class="character idle" id="benedictChar" style="left: 50%; top: 100px;">
+        <div class="status-badge active" id="benedictBadge"></div>
+        <div class="chat-bubble" id="benedictBubble" style="opacity: 1;">Ready to assist</div>
+        <div class="character-sprite">
+          <svg width="64" height="64" viewBox="0 0 16 16" style="image-rendering: pixelated;">
+            <!-- Skin tone -->
+            <rect x="5" y="2" width="6" height="3" fill="#fdbcb4"/>
+            <!-- Hair (black) -->
+            <rect x="4" y="1" width="8" height="1" fill="#2d2926"/>
+            <rect x="4" y="2" width="1" height="2" fill="#2d2926"/>
+            <rect x="11" y="2" width="1" height="2" fill="#2d2926"/>
+            <!-- Eyes -->
+            <rect x="6" y="3" width="1" height="1" fill="#000"/>
+            <rect x="9" y="3" width="1" height="1" fill="#000"/>
+            <!-- Suit (dark) -->
+            <rect x="4" y="5" width="8" height="6" fill="#1a1a2e"/>
+            <!-- Shirt (white) -->
+            <rect x="6" y="6" width="4" height="2" fill="#fff"/>
+            <!-- Tie (blue) -->
+            <rect x="7" y="6" width="2" height="3" fill="#0f3460"/>
+            <!-- Arms -->
+            <rect x="3" y="6" width="1" height="4" fill="#fdbcb4"/>
+            <rect x="12" y="6" width="1" height="4" fill="#fdbcb4"/>
+            <!-- Pants (black) -->
+            <rect x="5" y="11" width="2" height="4" fill="#2d2926"/>
+            <rect x="9" y="11" width="2" height="4" fill="#2d2926"/>
+            <!-- Shoes -->
+            <rect x="5" y="15" width="2" height="1" fill="#000"/>
+            <rect x="9" y="15" width="2" height="1" fill="#000"/>
+          </svg>
+        </div>
+        <div class="name-tag" style="top: 68px; left: 50%; transform: translateX(-50%);">BENEDICT</div>
+        <div class="model-info" style="top: 90px; left: 50%; transform: translateX(-50%);">
+          <div class="model-current">▶ Claude Sonnet 4.5</div>
+          <div class="model-available">Access: Sonnet, Opus</div>
+        </div>
+      </div>
+
+      <!-- Hank -->
+      <div class="character idle" id="llmChar" style="left: 50%; top: 250px;">
+        <div class="status-badge offline" id="llmBadge"></div>
+        <div class="chat-bubble" id="llmBubble" style="opacity: 1;">Offline</div>
+        <div class="character-sprite">
+          <svg width="64" height="64" viewBox="0 0 16 16" style="image-rendering: pixelated;">
+            <!-- Skin tone -->
+            <rect x="5" y="2" width="6" height="3" fill="#fdbcb4"/>
+            <!-- Hair (brown) -->
+            <rect x="4" y="1" width="8" height="1" fill="#8b5a3c"/>
+            <rect x="4" y="2" width="1" height="2" fill="#8b5a3c"/>
+            <rect x="11" y="2" width="1" height="2" fill="#8b5a3c"/>
+            <!-- Glasses -->
+            <rect x="5" y="3" width="2" height="1" fill="#333"/>
+            <rect x="9" y="3" width="2" height="1" fill="#333"/>
+            <rect x="7" y="3" width="2" height="1" fill="#333"/>
+            <!-- Eyes (behind glasses) -->
+            <rect x="6" y="3" width="1" height="1" fill="#4caf50"/>
+            <rect x="9" y="3" width="1" height="1" fill="#4caf50"/>
+            <!-- Shirt (blue) -->
+            <rect x="4" y="5" width="8" height="6" fill="#4a90e2"/>
+            <!-- Collar -->
+            <rect x="6" y="5" width="4" height="1" fill="#fff"/>
+            <!-- Arms -->
+            <rect x="3" y="6" width="1" height="4" fill="#fdbcb4"/>
+            <rect x="12" y="6" width="1" height="4" fill="#fdbcb4"/>
+            <!-- Pants (khaki) -->
+            <rect x="5" y="11" width="2" height="4" fill="#c3a36f"/>
+            <rect x="9" y="11" width="2" height="4" fill="#c3a36f"/>
+            <!-- Shoes -->
+            <rect x="5" y="15" width="2" height="1" fill="#654321"/>
+            <rect x="9" y="15" width="2" height="1" fill="#654321"/>
+          </svg>
+        </div>
+        <div class="name-tag" style="top: 68px; left: 50%; transform: translateX(-50%);">HANK</div>
+        <div class="model-info" style="top: 90px; left: 50%; transform: translateX(-50%);">
+          <div class="model-current">▶ Gemini 2.5 Flash</div>
+          <div class="model-available">Access: Gemini Models</div>
+        </div>
+      </div>
+
+      <!-- Boris -->
+      <div class="character idle" id="borisChar" style="left: 50%; top: 400px;">
+        <div class="status-badge active" id="borisBadge"></div>
+        <div class="chat-bubble" id="borisBubble" style="opacity: 1;">I am invincible!</div>
+        <div class="character-sprite">
+          <svg width="64" height="64" viewBox="0 0 16 16" style="image-rendering: pixelated;">
+            <!-- Skin tone -->
+            <rect x="5" y="2" width="6" height="3" fill="#fdbcb4"/>
+            <!-- Slicked hair (dark brown, styled back) -->
+            <rect x="4" y="1" width="8" height="1" fill="#3d2817"/>
+            <rect x="3" y="1" width="1" height="1" fill="#3d2817"/>
+            <rect x="12" y="1" width="1" height="1" fill="#3d2817"/>
+            <rect x="4" y="2" width="1" height="1" fill="#3d2817"/>
+            <rect x="11" y="2" width="1" height="1" fill="#3d2817"/>
+            <!-- Glasses (thick, nerdy style) -->
+            <rect x="5" y="2" width="2" height="2" fill="#222"/>
+            <rect x="9" y="2" width="2" height="2" fill="#222"/>
+            <rect x="7" y="3" width="2" height="1" fill="#222"/>
+            <!-- Eyes (through glasses - focused) -->
+            <rect x="6" y="3" width="1" height="1" fill="#4169e1"/>
+            <rect x="9" y="3" width="1" height="1" fill="#4169e1"/>
+            <!-- Smirk -->
+            <rect x="8" y="4" width="2" height="1" fill="#000"/>
+            <!-- Black turtleneck (hacker style) -->
+            <rect x="4" y="5" width="8" height="6" fill="#1a1a1a"/>
+            <!-- Turtleneck collar -->
+            <rect x="5" y="5" width="6" height="1" fill="#222"/>
+            <!-- Arms -->
+            <rect x="3" y="6" width="1" height="4" fill="#fdbcb4"/>
+            <rect x="12" y="6" width="1" height="4" fill="#fdbcb4"/>
+            <!-- Pants (dark) -->
+            <rect x="5" y="11" width="2" height="4" fill="#2d2926"/>
+            <rect x="9" y="11" width="2" height="4" fill="#2d2926"/>
+            <!-- Shoes (black) -->
+            <rect x="5" y="15" width="2" height="1" fill="#000"/>
+            <rect x="9" y="15" width="2" height="1" fill="#000"/>
+          </svg>
+        </div>
+        <div class="name-tag" style="top: 68px; left: 50%; transform: translateX(-50%);">BORIS</div>
+        <div class="model-info" style="top: 90px; left: 50%; transform: translateX(-50%);">
+          <div class="model-current">▶ Claude Sonnet 4.5</div>
+          <div class="model-available">Access: Sonnet, Opus</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fab-container">
+      <div class="fab" id="budgetBtn">💳</div>
+      <div class="fab" id="resourcesBtn">🖥️</div>
+      <div class="fab" id="salaryBtn">💰</div>
+      <div class="fab" id="statsBtn">📊</div>
+      <div class="fab" id="activityBtn">📋</div>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal-overlay" id="activityModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>📋 LIVE ACTIVITY</h3>
+          <button class="close-btn" id="closeActivity">✕</button>
+        </div>
+        <div id="activityLog">
+          <div class="activity-item">Waiting for connection...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="statsModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>📊 TEAM STATS</h3>
+          <button class="close-btn" id="closeStats">✕</button>
+        </div>
+        <div>
+          <div class="stat-row">
+            <span class="stat-label">Active Agents:</span>
+            <span class="stat-value" id="activeAgents">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Tasks Today:</span>
+            <span class="stat-value" id="tasksToday">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Uptime:</span>
+            <span class="stat-value" id="uptime">0m</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Last Activity:</span>
+            <span class="stat-value" id="lastActivity">--</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="budgetModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>💳 BUDGET & TOKEN USAGE</h3>
+          <button class="close-btn" id="closeBudget">✕</button>
+        </div>
+        
+        <!-- Anthropic Provider Budget -->
+        <div class="resource-card" id="anthropicBudgetCard">
+          <div class="resource-header">
+            <div>
+              <div class="resource-title">🤵 ANTHROPIC (CLAUDE)</div>
+              <div class="resource-subtitle">Sonnet + Haiku + Opus combined</div>
+            </div>
+            <div class="capacity-badge" id="anthropicBudgetStatus">NORMAL</div>
+          </div>
+          
+          <div class="resource-metric">
+            <div class="metric-label">
+              <span>Monthly Budget</span>
+              <span class="metric-value">$<span id="anthropicSpent">0.00</span> / $<span id="anthropicLimit">100</span> (<span id="anthropicPercent">0</span>%)</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="anthropicBudgetBar" style="width: 0%"></div>
+            </div>
+          </div>
+          
+          <div class="resource-metric">
+            <div class="metric-label">
+              <span>Daily Usage (Today)</span>
+              <span class="metric-value">$<span id="anthropicDaily">0.00</span></span>
+            </div>
+          </div>
+          
+          <div class="agent-list">
+            <strong>Token Usage (Month):</strong>
+            <div class="agent-list-item">• Sonnet: $<span id="sonnetCost">0.00</span> (<span id="sonnetRequests">0</span> reqs)</div>
+            <div class="agent-list-item">• Haiku: $<span id="haikuCost">0.00</span> (<span id="haikuRequests">0</span> reqs)</div>
+            <div class="agent-list-item">• Opus: $<span id="opusCost">0.00</span> (<span id="opusRequests">0</span> reqs)</div>
+          </div>
+        </div>
+        
+        <!-- Google (Gemini) Provider Budget -->
+        <div class="resource-card">
+          <div class="resource-header">
+            <div>
+              <div class="resource-title">🔥 GOOGLE (GEMINI)</div>
+              <div class="resource-subtitle">Emergency fallback at 90%+ Anthropic</div>
+            </div>
+            <div class="capacity-badge" style="background: #00d9ff;">STANDBY</div>
+          </div>
+          
+          <div class="resource-metric">
+            <div class="metric-label">
+              <span>Monthly Usage</span>
+              <span class="metric-value">$<span id="googleSpent">0.00</span> / $<span id="googleLimit">20</span></span>
+            </div>
+          </div>
+          
+          <div class="agent-list">
+            <strong>Token Usage (Month):</strong>
+            <div class="agent-list-item">• Flash: $<span id="flashCost">0.00</span> (<span id="flashRequests">0</span> reqs)</div>
+            <div class="agent-list-item">• Pro: $<span id="proCost">0.00</span> (<span id="proRequests">0</span> reqs)</div>
+          </div>
+        </div>
+        
+        <!-- OpenAI (Future) -->
+        <div class="resource-card offline">
+          <div class="resource-header">
+            <div>
+              <div class="resource-title">🔧 OPENAI (CODEX)</div>
+              <div class="resource-subtitle">Reserved for Lead Engineer</div>
+            </div>
+            <div class="capacity-badge" style="background: #666;">NOT ACTIVE</div>
+          </div>
+          
+          <div class="agent-list">
+            Budget TBD when Lead Engineer joins the team.
+          </div>
+        </div>
+        
+        <!-- Auto-Switch Status -->
+        <div style="background: linear-gradient(135deg, #0f3460 0%, #16213e 100%); padding: 16px; border-radius: 8px; border: 2px solid #00d9ff;">
+          <div style="font-size: 14px; color: #00d9ff; margin-bottom: 12px; text-align: center;">
+            🔄 AUTO-SWITCH STATUS
+          </div>
+          <div style="font-size: 12px; line-height: 1.8; color: #aaa; text-align: center;">
+            <div>Current Model: <span style="color: #00ff88; font-weight: bold;" id="currentActiveModel">Sonnet 4.5</span></div>
+            <div>Status: <span style="color: #00ff88; font-weight: bold;" id="budgetStatusText">Normal</span></div>
+            <div style="margin-top: 8px; font-size: 10px; color: #7fa7c7;">
+              • At 70% Anthropic: Switch to Haiku (cheaper Anthropic)<br>
+              • At 90% Anthropic: Switch to Gemini Flash (different provider)<br>
+              • At 100% total: Stop and alert
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="resourcesModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>🖥️ SYSTEM RESOURCES</h3>
+          <button class="close-btn" id="closeResources">✕</button>
+        </div>
+        
+        <!-- VPS Resources -->
+        <div class="resource-card" id="vpsCard">
+          <div class="resource-header">
+            <div>
+              <div class="resource-title">☁️ OPENCLAW-SERVER (VPS)</div>
+              <div class="resource-subtitle" id="vpsLocation">GCP us-central1-c</div>
+            </div>
+            <div class="capacity-badge" id="vpsCapacity">+0 agents</div>
+          </div>
+          
+          <div class="resource-metric">
+            <div class="metric-label">
+              <span>CPU (<span id="vpsCpuCores">2</span> cores)</span>
+              <span class="metric-value"><span id="vpsCpuUsage">0</span>%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="vpsCpuBar" style="width: 0%"></div>
+            </div>
+          </div>
+          
+          <div class="resource-metric">
+            <div class="metric-label">
+              <span>Memory</span>
+              <span class="metric-value"><span id="vpsMemUsed">0</span> / <span id="vpsMemTotal">0</span> MB (<span id="vpsMemPercent">0</span>%)</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="vpsMemBar" style="width: 0%"></div>
+            </div>
+          </div>
+          
+          <div class="resource-metric">
+            <div class="metric-label">
+              <span>Disk Space</span>
+              <span class="metric-value"><span id="vpsDiskUsed">0</span> / <span id="vpsDiskTotal">0</span> GB (<span id="vpsDiskPercent">0</span>%)</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="vpsDiskBar" style="width: 0%"></div>
+            </div>
+          </div>
+          
+          <div class="agent-list">
+            <strong>Running Agents (<span id="vpsAgentCount">0</span>):</strong>
+            <div id="vpsAgentList"></div>
+          </div>
+        </div>
+        
+        <!-- Pinova Resources -->
+        <div class="resource-card offline" id="pinovaCard">
+          <div class="resource-header">
+            <div>
+              <div class="resource-title">🖥️ PINOVA MINI PC</div>
+              <div class="resource-subtitle" id="pinovaLocation">Local (pending)</div>
+            </div>
+            <div class="capacity-badge" id="pinovaCapacity">OFFLINE</div>
+          </div>
+          
+          <div class="resource-metric">
+            <div class="metric-label">
+              <span>CPU (<span id="pinovaCpuCores">4</span> cores)</span>
+              <span class="metric-value"><span id="pinovaCpuUsage">0</span>%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="pinovaCpuBar" style="width: 0%"></div>
+            </div>
+          </div>
+          
+          <div class="resource-metric">
+            <div class="metric-label">
+              <span>Memory</span>
+              <span class="metric-value"><span id="pinovaMemUsed">0</span> / <span id="pinovaMemTotal">16000</span> MB (<span id="pinovaMemPercent">0</span>%)</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="pinovaMemBar" style="width: 0%"></div>
+            </div>
+          </div>
+          
+          <div class="resource-metric">
+            <div class="metric-label">
+              <span>Disk Space</span>
+              <span class="metric-value"><span id="pinovaDiskUsed">0</span> / <span id="pinovaDiskTotal">512</span> GB (<span id="pinovaDiskPercent">0</span>%)</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="pinovaDiskBar" style="width: 0%"></div>
+            </div>
+          </div>
+          
+          <div class="agent-list">
+            <strong>Running Agents (<span id="pinovaAgentCount">0</span>):</strong>
+            <div id="pinovaAgentList">None (offline)</div>
+          </div>
+        </div>
+        
+        <div style="font-size: 11px; color: #7fa7c7; text-align: center; margin-top: 12px;">
+          Updates every 30 seconds • Capacity based on avg. resource usage per agent
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="salaryModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>💰 TEAM SALARY</h3>
+          <button class="close-btn" id="closeSalary">✕</button>
+        </div>
+        
+        <!-- Benedict's Salary -->
+        <div style="margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px solid #0f3460;">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+            <span style="font-size: 28px;">🤵</span>
+            <span style="font-size: 15px; color: #00d9ff; font-weight: bold;">BENEDICT</span>
+            <span style="font-size: 11px; color: #7fa7c7; margin-left: auto;">Chief of Staff</span>
+          </div>
+          
+          <div style="font-size: 12px; margin-bottom: 10px; color: #7fa7c7;">
+            Claude Sonnet 4.5 API + GCP VPS
+          </div>
+          
+          <div style="background: #0f1428; padding: 12px; border-radius: 6px; margin-bottom: 10px;">
+            <div style="font-size: 11px; color: #7fa7c7; margin-bottom: 8px;">Cost Breakdown:</div>
+            <div style="font-size: 11px; line-height: 1.7; color: #aaa;">
+              • API Usage (est. 400K in, 200K out/day)<br>
+              &nbsp;&nbsp;Input: 400K tokens × $3/M = $1.20/day<br>
+              &nbsp;&nbsp;Output: 200K tokens × $15/M = $3.00/day<br>
+              • GCP VPS (e2-medium): $0.90/day<br>
+            </div>
+            <div style="font-size: 12px; color: #00ff88; margin-top: 8px; padding-top: 8px; border-top: 1px solid #0f3460;">
+              Subtotal: $5.10/day
+            </div>
+          </div>
+          
+          <div style="display: flex; gap: 10px; font-size: 12px;">
+            <div style="flex: 1; background: #16213e; padding: 10px; border-radius: 4px; text-align: center;">
+              <div style="color: #7fa7c7; font-size: 10px; margin-bottom: 4px;">DAILY</div>
+              <div style="color: #00ff88; font-weight: bold; font-size: 14px;">$5.10</div>
+            </div>
+            <div style="flex: 1; background: #16213e; padding: 10px; border-radius: 4px; text-align: center;">
+              <div style="color: #7fa7c7; font-size: 10px; margin-bottom: 4px;">MONTHLY</div>
+              <div style="color: #00ff88; font-weight: bold; font-size: 14px;">$153</div>
+            </div>
+            <div style="flex: 1; background: #16213e; padding: 10px; border-radius: 4px; text-align: center;">
+              <div style="color: #7fa7c7; font-size: 10px; margin-bottom: 4px;">YEARLY</div>
+              <div style="color: #00ff88; font-weight: bold; font-size: 14px;">$1,836</div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Hank's Salary -->
+        <div style="margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px solid #0f3460;">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+            <span style="font-size: 28px;">📊</span>
+            <span style="font-size: 15px; color: #00d9ff; font-weight: bold;">HANK</span>
+            <span style="font-size: 11px; color: #7fa7c7; margin-left: auto;">Data Analyst</span>
+          </div>
+          
+          <div style="font-size: 12px; margin-bottom: 10px; color: #7fa7c7;">
+            Gemini 2.5 Flash API + Pinova Mini PC
+          </div>
+          
+          <div style="background: #0f1428; padding: 12px; border-radius: 6px; margin-bottom: 10px;">
+            <div style="font-size: 11px; color: #7fa7c7; margin-bottom: 8px;">Cost Breakdown:</div>
+            <div style="font-size: 11px; line-height: 1.7; color: #aaa;">
+              • API Costs (Gemini, est.): $0.50/day<br>
+              • Electricity (10W avg, $0.13/kWh): $0.03/day<br>
+              • Hardware (Pinova $280 ÷ 3yr): $0.26/day<br>
+            </div>
+            <div style="font-size: 12px; color: #00ff88; margin-top: 8px; padding-top: 8px; border-top: 1px solid #0f3460;">
+              Subtotal: $0.79/day
+            </div>
+          </div>
+          
+          <div style="display: flex; gap: 10px; font-size: 12px;">
+            <div style="flex: 1; background: #16213e; padding: 10px; border-radius: 4px; text-align: center;">
+              <div style="color: #7fa7c7; font-size: 10px; margin-bottom: 4px;">DAILY</div>
+              <div style="color: #00ff88; font-weight: bold; font-size: 14px;">$0.79</div>
+            </div>
+            <div style="flex: 1; background: #16213e; padding: 10px; border-radius: 4px; text-align: center;">
+              <div style="color: #7fa7c7; font-size: 10px; margin-bottom: 4px;">MONTHLY</div>
+              <div style="color: #00ff88; font-weight: bold; font-size: 14px;">$23.61</div>
+            </div>
+            <div style="flex: 1; background: #16213e; padding: 10px; border-radius: 4px; text-align: center;">
+              <div style="color: #7fa7c7; font-size: 10px; margin-bottom: 4px;">YEARLY</div>
+              <div style="color: #00ff88; font-weight: bold; font-size: 14px;">$283</div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Total -->
+        <div style="background: linear-gradient(135deg, #0f3460 0%, #16213e 100%); padding: 16px; border-radius: 8px; border: 2px solid #00d9ff;">
+          <div style="font-size: 14px; color: #00d9ff; margin-bottom: 12px; text-align: center;">
+            💼 TOTAL TEAM COST
+          </div>
+          <div style="display: flex; gap: 12px; font-size: 12px;">
+            <div style="flex: 1; text-align: center;">
+              <div style="color: #7fa7c7; font-size: 11px; margin-bottom: 4px;">DAILY</div>
+              <div style="color: #00ff88; font-weight: bold; font-size: 16px;">$5.39</div>
+            </div>
+            <div style="flex: 1; text-align: center;">
+              <div style="color: #7fa7c7; font-size: 11px; margin-bottom: 4px;">MONTHLY</div>
+              <div style="color: #00ff88; font-weight: bold; font-size: 16px;">$162</div>
+            </div>
+            <div style="flex: 1; text-align: center;">
+              <div style="color: #7fa7c7; font-size: 11px; margin-bottom: 4px;">YEARLY</div>
+              <div style="color: #00ff88; font-weight: bold; font-size: 16px;">$1,940</div>
+            </div>
+          </div>
+          <div style="font-size: 10px; color: #7fa7c7; text-align: center; margin-top: 10px;">
+            ⚡ Watson saves ~$1,730/year vs cloud equivalent
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let ws;
+    let reconnectInterval;
+    let startTime;
+
+    // Character positions
+    const positions = {
+      benedict: {
+        desk: { left: '50%', top: '130px', state: 'sitting' },
+        idle1: { left: '30%', top: '100px', state: 'idle' },
+        idle2: { left: '70%', top: '120px', state: 'idle' },
+        walking1: { left: '40%', top: '180px', state: 'walking' }
+      },
+      llm: {
+        desk: { left: '50%', top: '280px', state: 'sitting' },
+        idle1: { left: '35%', top: '320px', state: 'idle' },
+        idle2: { left: '65%', top: '300px', state: 'idle' }
+      },
+      boris: {
+        desk: { left: '50%', top: '430px', state: 'sitting' },
+        idle1: { left: '40%', top: '470px', state: 'idle' },
+        idle2: { left: '60%', top: '450px', state: 'idle' }
+      }
+    };
+
+    let currentBenedictState = 'idle';
+    let idleInterval;
+
+    // Modal controls
+    document.getElementById('activityBtn').addEventListener('click', () => {
+      document.getElementById('activityModal').classList.add('show');
+    });
+
+    document.getElementById('statsBtn').addEventListener('click', () => {
+      document.getElementById('statsModal').classList.add('show');
+    });
+
+    document.getElementById('salaryBtn').addEventListener('click', () => {
+      document.getElementById('salaryModal').classList.add('show');
+    });
+
+    document.getElementById('budgetBtn').addEventListener('click', () => {
+      document.getElementById('budgetModal').classList.add('show');
+    });
+
+    document.getElementById('resourcesBtn').addEventListener('click', () => {
+      document.getElementById('resourcesModal').classList.add('show');
+    });
+
+    document.getElementById('closeActivity').addEventListener('click', () => {
+      document.getElementById('activityModal').classList.remove('show');
+    });
+
+    document.getElementById('closeStats').addEventListener('click', () => {
+      document.getElementById('statsModal').classList.remove('show');
+    });
+
+    document.getElementById('closeSalary').addEventListener('click', () => {
+      document.getElementById('salaryModal').classList.remove('show');
+    });
+
+    document.getElementById('closeBudget').addEventListener('click', () => {
+      document.getElementById('budgetModal').classList.remove('show');
+    });
+
+    document.getElementById('closeResources').addEventListener('click', () => {
+      document.getElementById('resourcesModal').classList.remove('show');
+    });
+
+    document.getElementById('activityModal').addEventListener('click', (e) => {
+      if (e.target.id === 'activityModal') {
+        document.getElementById('activityModal').classList.remove('show');
+      }
+    });
+
+    document.getElementById('statsModal').addEventListener('click', (e) => {
+      if (e.target.id === 'statsModal') {
+        document.getElementById('statsModal').classList.remove('show');
+      }
+    });
+
+    document.getElementById('salaryModal').addEventListener('click', (e) => {
+      if (e.target.id === 'salaryModal') {
+        document.getElementById('salaryModal').classList.remove('show');
+      }
+    });
+
+    document.getElementById('budgetModal').addEventListener('click', (e) => {
+      if (e.target.id === 'budgetModal') {
+        document.getElementById('budgetModal').classList.remove('show');
+      }
+    });
+
+    document.getElementById('resourcesModal').addEventListener('click', (e) => {
+      if (e.target.id === 'resourcesModal') {
+        document.getElementById('resourcesModal').classList.remove('show');
+      }
+    });
+
+    function moveCharacter(charId, position) {
+      const char = document.getElementById(charId);
+      const agentKey = charId === 'benedictChar' ? 'benedict' : (charId === 'borisChar' ? 'boris' : 'llm');
+      const pos = positions[agentKey][position];
+      
+      if (!pos) return;
+
+      // Add walking class during transition
+      char.className = 'character walking';
+      char.style.left = pos.left;
+      char.style.top = pos.top;
+
+      // After transition, set final state
+      setTimeout(() => {
+        char.className = 'character ' + pos.state;
+      }, 1000);
+    }
+
+    function startIdleBehavior() {
+      // Benedict idles around when not working
+      idleInterval = setInterval(() => {
+        if (currentBenedictState !== 'active') {
+          const idlePositions = ['idle1', 'idle2', 'walking1'];
+          const randomPos = idlePositions[Math.floor(Math.random() * idlePositions.length)];
+          moveCharacter('benedictChar', randomPos);
+        }
+      }, 8000); // Move every 8 seconds when idle
+    }
+
+    function connect() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const port = window.location.port || '80';
+      const wsUrl = `${protocol}//${window.location.hostname}:${port}`;
+      
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        console.log('Connected');
+        document.getElementById('connectionStatus').textContent = 'LIVE';
+        document.getElementById('connectionStatus').classList.remove('disconnected');
+        clearInterval(reconnectInterval);
+      };
+
+      ws.onmessage = (event) => {
+        const message = JSON.parse(event.data);
+        handleMessage(message);
+      };
+
+      ws.onclose = () => {
+        console.log('Disconnected');
+        document.getElementById('connectionStatus').textContent = 'OFFLINE';
+        document.getElementById('connectionStatus').classList.add('disconnected');
+        reconnectInterval = setInterval(() => connect(), 5000);
+      };
+    }
+
+    function handleMessage(message) {
+      switch (message.type) {
+        case 'init':
+          initializeDashboard(message.data);
+          break;
+        case 'status':
+        case 'statusUpdate':
+          updateAgentStatus(message.agent || 'benedict', message.data);
+          break;
+        case 'activity':
+          addActivity(message.data);
+          break;
+        case 'statsUpdate':
+          updateStats(message.data);
+          break;
+        case 'resourcesUpdate':
+          updateResources(message.data);
+          break;
+        case 'budgetUpdate':
+          updateBudget(message.data);
+          break;
+      }
+    }
+
+    function initializeDashboard(data) {
+      startTime = data.stats.startTime;
+      
+      if (data.agents.benedict) {
+        updateAgentStatus('benedict', data.agents.benedict);
+      }
+      if (data.agents.hank) {
+        updateAgentStatus('hank', data.agents.hank);
+      }
+      if (data.agents.boris) {
+        updateAgentStatus('boris', data.agents.boris);
+      }
+      
+      updateStats(data.stats);
+      
+      const log = document.getElementById('activityLog');
+      log.innerHTML = '';
+      data.recentActivities.forEach(activity => {
+        addActivityToDOM(activity);
+      });
+
+      // Update resources if provided
+      if (data.resources) {
+        updateResources(data.resources);
+      }
+
+      // Update budget if provided
+      if (data.budget) {
+        updateBudget(data.budget);
+      }
+
+      // Start idle behavior
+      startIdleBehavior();
+    }
+
+    function updateBudget(budgetData) {
+      const { tracker, config } = budgetData;
+      
+      // Anthropic provider budget (combined Sonnet + Haiku + Opus)
+      const anthropicUsage = tracker.providers?.anthropic || {};
+      const anthropicLimit = config.providers.anthropic.limit;
+      const anthropicCost = anthropicUsage.totalCost || 0;
+      const anthropicPercent = (anthropicCost / anthropicLimit * 100).toFixed(1);
+      
+      document.getElementById('anthropicSpent').textContent = anthropicCost.toFixed(2);
+      document.getElementById('anthropicLimit').textContent = anthropicLimit;
+      document.getElementById('anthropicPercent').textContent = anthropicPercent;
+      
+      // Update progress bar
+      updateProgressBar('anthropicBudget', anthropicPercent);
+      
+      // Update status badge
+      const anthropicBadge = document.getElementById('anthropicBudgetStatus');
+      const warningThreshold = config.providers.anthropic.warningThreshold;
+      const criticalThreshold = config.providers.anthropic.criticalThreshold;
+      
+      if (anthropicPercent >= 100) {
+        anthropicBadge.textContent = 'EXCEEDED';
+        anthropicBadge.className = 'capacity-badge critical';
+      } else if (anthropicPercent >= criticalThreshold) {
+        anthropicBadge.textContent = 'CRITICAL';
+        anthropicBadge.className = 'capacity-badge critical';
+      } else if (anthropicPercent >= warningThreshold) {
+        anthropicBadge.textContent = 'WARNING';
+        anthropicBadge.className = 'capacity-badge warning';
+      } else {
+        anthropicBadge.textContent = 'NORMAL';
+        anthropicBadge.className = 'capacity-badge';
+      }
+      
+      // Daily usage
+      const today = new Date().toISOString().split('T')[0];
+      const dailyUsage = tracker.daily?.[today]?.anthropic || {};
+      document.getElementById('anthropicDaily').textContent = (dailyUsage.totalCost || 0).toFixed(2);
+      
+      // Individual models (Anthropic)
+      const sonnetUsage = tracker.models?.['anthropic/claude-sonnet-4-5'] || {};
+      const haikuUsage = tracker.models?.['anthropic/claude-haiku-3-5'] || {};
+      const opusUsage = tracker.models?.['anthropic/claude-opus-4'] || {};
+      
+      document.getElementById('sonnetCost').textContent = (sonnetUsage.totalCost || 0).toFixed(2);
+      document.getElementById('sonnetRequests').textContent = sonnetUsage.requestCount || 0;
+      document.getElementById('haikuCost').textContent = (haikuUsage.totalCost || 0).toFixed(2);
+      document.getElementById('haikuRequests').textContent = haikuUsage.requestCount || 0;
+      document.getElementById('opusCost').textContent = (opusUsage.totalCost || 0).toFixed(2);
+      document.getElementById('opusRequests').textContent = opusUsage.requestCount || 0;
+      
+      // Google (Gemini)
+      const googleUsage = tracker.providers?.google || {};
+      const googleLimit = config.providers.google.limit;
+      document.getElementById('googleSpent').textContent = (googleUsage.totalCost || 0).toFixed(2);
+      document.getElementById('googleLimit').textContent = googleLimit;
+      
+      const flashUsage = tracker.models?.['google/gemini-1.5-flash'] || {};
+      const proUsage = tracker.models?.['google/gemini-1.5-pro'] || {};
+      document.getElementById('flashCost').textContent = (flashUsage.totalCost || 0).toFixed(2);
+      document.getElementById('flashRequests').textContent = flashUsage.requestCount || 0;
+      document.getElementById('proCost').textContent = (proUsage.totalCost || 0).toFixed(2);
+      document.getElementById('proRequests').textContent = proUsage.requestCount || 0;
+      
+      // Active model status
+      const activeModel = tracker.activeModel || 'anthropic/claude-sonnet-4-5';
+      let modelName = activeModel.split('/').pop();
+      if (modelName.includes('claude-')) {
+        modelName = modelName.replace('claude-', '').replace(/-/g, ' ');
+      } else if (modelName.includes('gemini-')) {
+        modelName = 'Gemini ' + modelName.replace('gemini-', '').replace(/-/g, ' ');
+      }
+      document.getElementById('currentActiveModel').textContent = modelName.charAt(0).toUpperCase() + modelName.slice(1);
+      
+      const statusText = tracker.currentStatus || 'normal';
+      document.getElementById('budgetStatusText').textContent = statusText.charAt(0).toUpperCase() + statusText.slice(1);
+    }
+
+    function updateResources(resources) {
+      // Update VPS
+      if (resources.vps) {
+        const vps = resources.vps;
+        
+        document.getElementById('vpsLocation').textContent = vps.location;
+        document.getElementById('vpsCpuCores').textContent = vps.cpu.cores;
+        document.getElementById('vpsCpuUsage').textContent = vps.cpu.usage;
+        document.getElementById('vpsMemUsed').textContent = vps.memory.used;
+        document.getElementById('vpsMemTotal').textContent = vps.memory.total;
+        document.getElementById('vpsMemPercent').textContent = vps.memory.percent;
+        document.getElementById('vpsDiskUsed').textContent = vps.disk.used;
+        document.getElementById('vpsDiskTotal').textContent = vps.disk.total;
+        document.getElementById('vpsDiskPercent').textContent = vps.disk.percent;
+        
+        // Update progress bars
+        updateProgressBar('vpsCpu', vps.cpu.usage);
+        updateProgressBar('vpsMem', vps.memory.percent);
+        updateProgressBar('vpsDisk', vps.disk.percent);
+        
+        // Update capacity badge
+        const vpsCapacity = document.getElementById('vpsCapacity');
+        if (vps.agents.capacity > 0) {
+          vpsCapacity.textContent = `+${vps.agents.capacity} agents`;
+          vpsCapacity.className = 'capacity-badge';
+        } else {
+          vpsCapacity.textContent = 'AT CAPACITY';
+          vpsCapacity.className = 'capacity-badge critical';
+        }
+        
+        // Update agent list
+        document.getElementById('vpsAgentCount').textContent = vps.agents.current;
+        const vpsAgentList = document.getElementById('vpsAgentList');
+        vpsAgentList.innerHTML = vps.agents.names.map(name => 
+          `<div class="agent-list-item">• ${name}</div>`
+        ).join('');
+      }
+      
+      // Update Pinova
+      if (resources.pinova) {
+        const pinova = resources.pinova;
+        const pinovaCard = document.getElementById('pinovaCard');
+        
+        if (pinova.status === 'offline') {
+          pinovaCard.classList.add('offline');
+          document.getElementById('pinovaCapacity').textContent = 'OFFLINE';
+          document.getElementById('pinovaCapacity').className = 'capacity-badge';
+        } else {
+          pinovaCard.classList.remove('offline');
+          
+          document.getElementById('pinovaLocation').textContent = pinova.location;
+          document.getElementById('pinovaCpuCores').textContent = pinova.cpu.cores;
+          document.getElementById('pinovaCpuUsage').textContent = pinova.cpu.usage;
+          document.getElementById('pinovaMemUsed').textContent = pinova.memory.used;
+          document.getElementById('pinovaMemTotal').textContent = pinova.memory.total;
+          document.getElementById('pinovaMemPercent').textContent = pinova.memory.percent;
+          document.getElementById('pinovaDiskUsed').textContent = pinova.disk.used;
+          document.getElementById('pinovaDiskTotal').textContent = pinova.disk.total;
+          document.getElementById('pinovaDiskPercent').textContent = pinova.disk.percent;
+          
+          updateProgressBar('pinovaCpu', pinova.cpu.usage);
+          updateProgressBar('pinovaMem', pinova.memory.percent);
+          updateProgressBar('pinovaDisk', pinova.disk.percent);
+          
+          const pinovaCapacity = document.getElementById('pinovaCapacity');
+          if (pinova.agents.capacity > 0) {
+            pinovaCapacity.textContent = `+${pinova.agents.capacity} agents`;
+            pinovaCapacity.className = 'capacity-badge';
+          } else {
+            pinovaCapacity.textContent = 'AT CAPACITY';
+            pinovaCapacity.className = 'capacity-badge critical';
+          }
+          
+          document.getElementById('pinovaAgentCount').textContent = pinova.agents.current;
+          const pinovaAgentList = document.getElementById('pinovaAgentList');
+          if (pinova.agents.names.length > 0) {
+            pinovaAgentList.innerHTML = pinova.agents.names.map(name => 
+              `<div class="agent-list-item">• ${name}</div>`
+            ).join('');
+          } else {
+            pinovaAgentList.innerHTML = 'None';
+          }
+        }
+      }
+    }
+
+    function updateProgressBar(prefix, percent) {
+      const bar = document.getElementById(prefix + 'Bar');
+      bar.style.width = percent + '%';
+      
+      // Color based on usage
+      bar.className = 'progress-fill';
+      if (percent >= 90) {
+        bar.classList.add('critical');
+      } else if (percent >= 70) {
+        bar.classList.add('warning');
+      }
+    }
+
+    function updateAgentStatus(agent, data) {
+      if (agent === 'benedict') {
+        const badge = document.getElementById('benedictBadge');
+        const bubble = document.getElementById('benedictBubble');
+        
+        badge.className = 'status-badge';
+        
+        if (data.status === 'active') {
+          currentBenedictState = 'active';
+          badge.className = 'status-badge';
+          moveCharacter('benedictChar', 'desk');
+        } else if (data.status === 'idle') {
+          currentBenedictState = 'idle';
+          badge.classList.add('idle');
+          moveCharacter('benedictChar', 'idle1');
+        } else {
+          currentBenedictState = 'offline';
+          badge.classList.add('offline');
+        }
+        
+        bubble.textContent = data.currentTask || 'Idle';
+      } else if (agent === 'hank') {
+        const badge = document.getElementById('llmBadge');
+        const bubble = document.getElementById('llmBubble');
+        
+        badge.className = 'status-badge';
+        if (data.status === 'active') {
+          badge.classList.add('active');
+          moveCharacter('llmChar', 'desk');
+        } else if (data.status === 'online') {
+          moveCharacter('llmChar', 'idle1');
+        } else {
+          badge.classList.add('offline');
+          moveCharacter('llmChar', 'idle1');
+        }
+        
+        bubble.textContent = data.currentTask || 'Offline';
+      } else if (agent === 'boris') {
+        const badge = document.getElementById('borisBadge');
+        const bubble = document.getElementById('borisBubble');
+        
+        badge.className = 'status-badge';
+        if (data.status === 'active') {
+          badge.classList.add('active');
+          moveCharacter('borisChar', 'desk');
+        } else if (data.status === 'online') {
+          moveCharacter('borisChar', 'idle1');
+        } else {
+          badge.classList.add('offline');
+          moveCharacter('borisChar', 'idle1');
+        }
+        
+        bubble.textContent = data.currentTask || 'I am invincible!';
+      }
+      
+      updateActiveCount();
+    }
+
+    function updateStats(stats) {
+      document.getElementById('tasksToday').textContent = stats.tasksToday || 0;
+      
+      if (stats.lastActivity) {
+        const seconds = Math.floor((Date.now() - stats.lastActivity) / 1000);
+        if (seconds < 60) {
+          document.getElementById('lastActivity').textContent = 'Just now';
+        } else if (seconds < 3600) {
+          document.getElementById('lastActivity').textContent = Math.floor(seconds / 60) + 'm ago';
+        } else {
+          document.getElementById('lastActivity').textContent = Math.floor(seconds / 3600) + 'h ago';
+        }
+      }
+    }
+
+    function addActivity(activity) {
+      addActivityToDOM(activity);
+      document.getElementById('lastActivity').textContent = 'Just now';
+    }
+
+    function addActivityToDOM(activity) {
+      const log = document.getElementById('activityLog');
+      const item = document.createElement('div');
+      item.className = 'activity-item';
+      item.innerHTML = `
+        <span class="activity-time">${activity.time}</span>
+        <span class="activity-agent">${activity.agent}:</span>
+        ${activity.message}
+      `;
+      log.insertBefore(item, log.firstChild);
+      
+      while (log.children.length > 20) {
+        log.removeChild(log.lastChild);
+      }
+    }
+
+    function updateActiveCount() {
+      const benedictBadge = document.getElementById('benedictBadge');
+      const llmBadge = document.getElementById('llmBadge');
+      const borisBadge = document.getElementById('borisBadge');
+      
+      let active = 0;
+      if (!benedictBadge.classList.contains('offline')) active++;
+      if (!llmBadge.classList.contains('offline')) active++;
+      if (borisBadge && !borisBadge.classList.contains('offline')) active++;
+      
+      document.getElementById('activeAgents').textContent = active;
+    }
+
+    function updateUptime() {
+      if (!startTime) return;
+      
+      const seconds = Math.floor((Date.now() - startTime) / 1000);
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      
+      if (hours > 0) {
+        document.getElementById('uptime').textContent = `${hours}h ${minutes}m`;
+      } else {
+        document.getElementById('uptime').textContent = `${minutes}m`;
+      }
+    }
+
+    setInterval(updateUptime, 60000);
+    connect();
+  </script>
+</body>
+</html>

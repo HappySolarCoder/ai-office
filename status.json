@@ -1,0 +1,26 @@
+{
+  "benedict": {
+    "status": "idle",
+    "currentTask": "Idle - awaiting tasks...",
+    "lastUpdate": 1770587603533,
+    "model": "Sonnet 4.5",
+    "location": "VPS (Cloud)",
+    "avatar": "Benedict - distinguished butler, monocle, formal attire"
+  },
+  "hank": {
+    "status": "online",
+    "currentTask": "Standing by for data analysis...",
+    "lastUpdate": 1770624569000,
+    "model": "Gemini Flash",
+    "location": "Gmktec (Windows)",
+    "avatar": "Hank - data analyst, charts and graphs, professional"
+  },
+  "boris": {
+    "status": "active",
+    "currentTask": "Testing status API",
+    "lastUpdate": 1770754318835,
+    "model": "Sonnet 4.5",
+    "location": "Gmktec (Windows)",
+    "avatar": "Boris - GoldenEye hacker, glasses, slicked hair, cocky grin"
+  }
+}
